@@ -31,6 +31,7 @@ DP.reg({
     const zone = () => { const m = t > 30 ? Math.min(190, (t - 30) * 11) : 0; return { x: F.x + m, y: F.y + m * .55, w: F.w - 2 * m, h: F.h - 2 * m * .55, m }; };
     return {
       update(dt) {
+        if (ctx.over) return;
         t += dt; const Z = zone();
         for (const p of P) {
           const I = ctx.in[p.i]; p.cd -= dt; p.inv -= dt; p.triple -= dt; p.speedT -= dt;
@@ -190,6 +191,7 @@ DP.reg({
     for (let i = 0; i < 3; i++) mines.push(newMine({}));
     return {
       update(dt) {
+        if (ctx.over) return;
         t += dt;
         for (const p of P) {
           p.stun -= dt; combo[p.i] -= dt;

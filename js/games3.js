@@ -18,6 +18,7 @@ DP.reg({
     const endNow = () => { ctx.finish(DP.cmp(Math.floor(s[0]), Math.floor(s[1])), `${Math.floor(s[0])} – ${Math.floor(s[1])}`); };
     return {
       update(dt) {
+        if (ctx.over) return;
         t += dt; zt += dt;
         if (!announced && zt > 7) { announced = true; Object.assign(nxt, pickPos()); DP.sfx('warn'); }
         if (zt > 9) { zt = 0; announced = false; zone.x = nxt.x; zone.y = nxt.y; DP.sfx('power'); DP.burst(zone.x, zone.y, '#fff', 24, 300, .6, 5); }
