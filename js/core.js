@@ -35,8 +35,8 @@ function resize() {
 addEventListener('resize', resize); resize();
 
 /* ───────────── dessin ───────────── */
-DP.text = (c, s, x, y, size = 24, col = '#fff', align = 'center', weight = '800') => {
-  c.font = `${weight} ${size}px ${FONT}`; c.textAlign = align; c.textBaseline = 'middle'; c.fillStyle = col; c.fillText(s, x, y);
+DP.text = (c, s, x, y, size = 24, col = '#fff', align = 'center', weight = '800', maxW) => {
+  c.font = `${weight} ${size}px ${FONT}`; c.textAlign = align; c.textBaseline = 'middle'; c.fillStyle = col; c.fillText(s, x, y, maxW);
 };
 DP.rrect = (c, x, y, w, h, r) => {
   r = Math.min(r, w / 2, h / 2);
@@ -487,7 +487,7 @@ function drawPick() {
     g.fillStyle = sel ? 'rgba(255,209,102,.18)' : 'rgba(255,255,255,.06)'; DP.rrect(g, x, y, cw, ch, 12); g.fill();
     g.lineWidth = sel ? 3 : 1; g.strokeStyle = sel ? '#ffd166' : 'rgba(255,255,255,.14)'; g.stroke();
     DP.text(g, d.icon, x + 34, y + ch / 2 + 2, 34);
-    DP.text(g, d.name, x + 64, y + ch / 2, 19, sel ? '#fff' : '#b5c0e6', 'left');
+    DP.text(g, d.name, x + 64, y + ch / 2, 19, sel ? '#fff' : '#b5c0e6', 'left', '800', cw - 72);
   });
   const d = DP.GAMES[pickSel];
   g.fillStyle = 'rgba(0,0,0,.4)'; DP.rrect(g, 70, 452, 820, 70, 14); g.fill();
