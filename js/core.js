@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════
-   DUEL PARTY — moteur : entrées, sons, musique, menus, enchaînement des manches
+   TÊTE-À-TÊTE — moteur (ancien nom : Duel Party) : entrées, sons, musique, menus, enchaînement des manches
    Deux joueurs sur un seul clavier :
      J1 = Z Q S D (+ E)     J2 = flèches (+ Entrée / Maj droite / 0 du pavé)
    Les touches sont lues par POSITION (event.code) : ça marche en AZERTY et en QWERTY.
@@ -10,7 +10,7 @@ const W = 960, H = 540;
 const FONT = '"Trebuchet MS","Segoe UI",system-ui,sans-serif';
 const DP = window.DP = {
   W, H, FONT, GAMES: [],
-  COL: ['#ff5470', '#3fa9ff'], DARK: ['#8e2036', '#1a5f9e'], LIGHT: ['#ffa3b4', '#a6d8ff'], NAME: ['J1', 'J2'],
+  COL: ['#a44a3a', '#34507f'], DARK: ['#5a2219', '#17284a'], LIGHT: ['#d08a78', '#8ea9d6'], NAME: ['J1', 'J2'],
 };
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 DP.clamp = clamp;
@@ -42,43 +42,60 @@ DP.rrect = (c, x, y, w, h, r) => {
   r = Math.min(r, w / 2, h / 2);
   c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
 };
-DP.floor = (c, c1 = '#10162e', c2 = '#182046', grid = 'rgba(255,255,255,.035)') => {
-  const gr = c.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, c1); gr.addColorStop(1, c2);
+DP.floor = (c) => {
+  // feutre vert sombre commun à tous les duels (les couleurs passées par chaque duel ne servent plus), sans trame
+  const gr = c.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#1f3f35'); gr.addColorStop(1, '#152c25');
   c.fillStyle = gr; c.fillRect(0, 0, W, H);
-  c.strokeStyle = grid; c.lineWidth = 1; c.beginPath();
-  for (let x = 0; x <= W; x += 40) { c.moveTo(x + .5, 0); c.lineTo(x + .5, H); }
-  for (let y = 0; y <= H; y += 40) { c.moveTo(0, y + .5); c.lineTo(W, y + .5); }
-  c.stroke();
+  const vg = c.createRadialGradient(W / 2, H / 2, H * .3, W / 2, H / 2, W * .65);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.28)');
+  c.fillStyle = vg; c.fillRect(0, 0, W, H);
 };
 DP.blob = (c, x, y, r, i, ang = 0, o = {}) => {
+  // pion de bois tourné, sans yeux : socle noyer, col, fût peint, tête peinte ; reste dans le cercle de rayon r
   c.save(); c.translate(x, y);
   if (o.alpha !== undefined) c.globalAlpha = o.alpha;
   if (o.sx || o.sy) c.scale(o.sx || 1, o.sy || 1);
-  c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(0, r * .88, r * .9, r * .3, 0, 0, 7); c.fill();
-  const gr = c.createRadialGradient(-r * .35, -r * .4, r * .1, 0, 0, r * 1.1);
-  gr.addColorStop(0, DP.LIGHT[i]); gr.addColorStop(1, DP.COL[i]);
-  c.fillStyle = gr; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill();
-  c.lineWidth = Math.max(2, r * .09); c.strokeStyle = DP.DARK[i]; c.stroke();
-  const ex = Math.cos(ang), ey = Math.sin(ang);
-  for (const s of [-1, 1]) {
-    const px = s * r * .34 + ex * r * .1, py = -r * .1 + ey * r * .08;
-    c.fillStyle = '#fff'; c.beginPath(); c.ellipse(px, py, r * .24, r * .3, 0, 0, 7); c.fill();
-    c.fillStyle = '#111'; c.beginPath(); c.arc(px + ex * r * .1, py + ey * r * .13, r * .12, 0, 7); c.fill();
-  }
+  c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(0, r * .92, r * .9, r * .22, 0, 0, 7); c.fill();
+  // socle en bois noyer
+  const wg = c.createLinearGradient(-r, 0, r, 0);
+  wg.addColorStop(0, '#2a1b10'); wg.addColorStop(.5, '#6a4a31'); wg.addColorStop(1, '#2a1b10');
+  c.fillStyle = wg; c.beginPath(); c.ellipse(0, r * .8, r * .9, r * .2, 0, 0, 7); c.fill();
+  c.lineWidth = 1; c.strokeStyle = '#0d0a08'; c.stroke();
+  // fût tourné, peint (dégradé cylindrique)
+  const bg = c.createLinearGradient(-r * .44, 0, r * .44, 0);
+  bg.addColorStop(0, DP.DARK[i]); bg.addColorStop(.4, DP.COL[i]); bg.addColorStop(.62, DP.LIGHT[i]); bg.addColorStop(1, DP.DARK[i]);
+  c.fillStyle = bg; c.beginPath(); c.moveTo(-r * .22, r * .02);
+  c.bezierCurveTo(-r * .3, r * .24, -r * .5, r * .42, -r * .44, r * .74);
+  c.lineTo(r * .44, r * .74);
+  c.bezierCurveTo(r * .5, r * .42, r * .3, r * .24, r * .22, r * .02); c.closePath(); c.fill();
+  c.lineWidth = 1; c.strokeStyle = DP.DARK[i]; c.stroke();
+  // col en bois noyer clair
+  c.fillStyle = '#8a6a48'; DP.rrect(c, -r * .3, -r * .04, r * .6, r * .16, r * .06); c.fill();
+  c.lineWidth = 1; c.strokeStyle = '#0d0a08'; c.stroke();
+  // tête peinte
+  const hr = r * .56, hy = -r * .4;
+  const hg = c.createRadialGradient(-hr * .35, hy - hr * .35, hr * .1, 0, hy, hr);
+  hg.addColorStop(0, DP.LIGHT[i]); hg.addColorStop(.7, DP.COL[i]); hg.addColorStop(1, DP.DARK[i]);
+  c.fillStyle = hg; c.beginPath(); c.arc(0, hy, hr, 0, 7); c.fill();
+  c.lineWidth = 1; c.strokeStyle = DP.DARK[i]; c.stroke();
+  // reflet de vernis, discret
+  c.fillStyle = 'rgba(255,255,255,.22)'; c.beginPath(); c.ellipse(-hr * .4, hy - hr * .42, hr * .22, hr * .1, -.6, 0, 7); c.fill();
+  c.fillStyle = 'rgba(255,255,255,.12)'; c.beginPath(); c.ellipse(-r * .24, r * .32, r * .05, r * .2, 0, 0, 7); c.fill();
   c.restore();
 };
-DP.tag = (c, x, y, i) => { DP.text(c, DP.NAME[i], x, y, 13, DP.COL[i], 'center', '900'); };
+DP.tag = (c, x, y, i) => { DP.text(c, DP.NAME[i], x, y, 14, DP.COL[i], 'center', '900'); };
 DP.hud = (c, l, r, center, sub) => {
-  c.fillStyle = 'rgba(8,10,24,.78)'; c.fillRect(0, 0, W, 54);
-  c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(0, 54, W, 1);
+  // bandeau sobre : noir chaud, un filet laiton, deux petits blocs joueur
+  c.fillStyle = 'rgba(12,18,15,.86)'; c.fillRect(0, 0, W, 54);
+  c.fillStyle = 'rgba(184,151,90,.7)'; c.fillRect(0, 53, W, 1);
   for (let i = 0; i < 2; i++) {
-    const x = i ? W - 58 : 14;
-    c.fillStyle = DP.COL[i]; DP.rrect(c, x, 10, 44, 34, 9); c.fill();
-    DP.text(c, DP.NAME[i], x + 22, 27, 18, '#fff', 'center', '900');
-    DP.text(c, i ? r : l, i ? W - 68 : 68, 27, 26, '#fff', i ? 'right' : 'left');
+    const x = i ? W - 56 : 16;
+    c.fillStyle = DP.COL[i]; DP.rrect(c, x, 12, 40, 30, 4); c.fill();
+    DP.text(c, DP.NAME[i], x + 20, 27, 14, '#ece4d2', 'center', '700');
+    DP.text(c, i ? r : l, i ? W - 66 : 66, 27, 26, '#ece4d2', i ? 'right' : 'left', '700');
   }
-  if (center !== undefined && center !== null) DP.text(c, '' + center, W / 2, 21, 28, '#fff');
-  DP.text(c, sub || matchInfo(), W / 2, 43, 12, '#8d9bc4', 'center', '700');
+  if (center !== undefined && center !== null) DP.text(c, '' + center, W / 2, 20, 24, '#ece4d2', 'center', '700');
+  DP.text(c, sub || matchInfo(), W / 2, 40, 14, '#a7b1a6', 'center', '600');
 };
 DP.pushOutRect = (o, r) => {
   const cx = clamp(o.x, r.x, r.x + r.w), cy = clamp(o.y, r.y, r.y + r.h);
@@ -417,170 +434,232 @@ function update(dt) {
   uiOK = false; uiBack = false;
 }
 
-/* ───────────── affichage ───────────── */
+/* ───────────── affichage : table de jeu de club, le soir ───────────── */
+const WOOD = { ink: '#0d0a08', walnut: '#3a2a1f', walnutDk: '#241a11', brass: '#b8975a', brassHi: '#dcc48f', paper: '#ece4d2', mute: '#a7b1a6', felt: '#1f3f35', feltDk: '#152c25' };
+const SERIF = 'Georgia,"Times New Roman",serif';
+const FACE = '#2b2723'; // fond unique des jetons
+const REDUCE = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const motion = () => (REDUCE ? 0 : time); // animations figées si le système demande moins de mouvement
 function wrap(c, s, maxW) {
   const out = []; let line = '';
   for (const w of s.split(' ')) { const t = line ? line + ' ' + w : w; if (c.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t; }
   if (line) out.push(line); return out;
 }
-function keycap(x, y, w, h, label, col) {
-  g.fillStyle = '#1b2344'; DP.rrect(g, x, y, w, h, 7); g.fill();
-  g.lineWidth = 2; g.strokeStyle = col; g.stroke();
-  DP.text(g, label, x + w / 2, y + h / 2 + 1, label.length > 2 ? 14 : 19, '#fff');
+// filet laiton fin (un seul trait, jamais épais)
+function brassRule(x, y, w, h, a = .8, r = 0) {
+  g.save(); g.globalAlpha = a; g.strokeStyle = WOOD.brass; g.lineWidth = 1; g.beginPath();
+  if (r) DP.rrect(g, x + .5, y + .5, w - 1, h - 1, r); else g.rect(x + .5, y + .5, w - 1, h - 1);
+  g.stroke(); g.restore();
 }
+function panel(x, y, w, h, r = 6) {
+  g.fillStyle = 'rgba(12,18,15,.82)'; DP.rrect(g, x, y, w, h, r); g.fill();
+  brassRule(x, y, w, h, .75, r);
+}
+// titre en empattements (adulte) ; s'utilise à la place de DP.text pour les titres
+function serif(s, x, y, size, col, weight = '400', maxW) {
+  g.font = `${weight} ${size}px ${SERIF}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(s, x, y, maxW);
+}
+function drawBoard() { // feutre vert sombre, filet laiton
+  const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, WOOD.felt); gr.addColorStop(1, WOOD.feltDk);
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  brassRule(14, 14, W - 28, H - 28, .6);
+}
+// icônes des duels : traits fins, dessinés en unités de s
+DP.glyph = (c, id, x, y, s, col = WOOD.paper) => {
+  c.save(); c.translate(x, y); c.lineCap = 'round'; c.lineJoin = 'round';
+  c.lineWidth = Math.max(1.5, s * .1); c.strokeStyle = col; c.fillStyle = col;
+  const line = pts => { c.beginPath(); pts.forEach(([px, py], k) => (k ? c.lineTo(px * s, py * s) : c.moveTo(px * s, py * s))); c.stroke(); };
+  const ring = (px, py, rr) => { c.beginPath(); c.arc(px * s, py * s, rr * s, 0, 7); c.stroke(); };
+  const dot = (px, py, rr) => { c.beginPath(); c.arc(px * s, py * s, rr * s, 0, 7); c.fill(); };
+  switch (id) {
+    case 'arena': ring(0, 0, .6); line([[-1, 0], [-.3, 0]]); line([[.3, 0], [1, 0]]); line([[0, -1], [0, -.3]]); line([[0, .3], [0, 1]]); dot(0, 0, .12); break;
+    case 'sumo': ring(-.4, 0, .5); ring(.45, 0, .5); break;
+    case 'coins': ring(0, 0, .8); ring(0, 0, .42); break;
+    case 'potato': ring(-.2, .25, .6); line([[.2, -.15], [.5, -.6], [.85, -.8]]); dot(.85, -.8, .12); break;
+    case 'runner': line([[-.95, .45], [.95, .45]]); line([[-.5, .45], [-.5, -.1]]); line([[.5, .45], [.5, -.1]]); dot(0, -.6, .18); break;
+    case 'hockey': c.beginPath(); c.ellipse(-.2 * s, .5 * s, .7 * s, .2 * s, 0, 0, 7); c.stroke(); line([[.4, -.9], [-.05, .15]]); break;
+    case 'western': c.beginPath(); c.ellipse(0, .2 * s, .9 * s, .25 * s, 0, 0, 7); c.stroke(); line([[-.5, .2], [-.4, -.6], [.4, -.6], [.5, .2]]); break;
+    case 'tron': ring(.2, .2, .5); line([[-.9, .2], [-.25, .2]]); line([[-.9, -.5], [-.5, -.5], [-.5, -.85]]); break;
+    case 'hill': line([[-.8, .5], [-.8, -.3], [-.4, .1], [0, -.5], [.4, .1], [.8, -.3], [.8, .5], [-.8, .5]]); break;
+    case 'meteor': dot(.35, -.35, .25); line([[.2, -.2], [-.8, .8]]); line([[.05, .05], [-.45, .75]]); break;
+    case 'paint': c.beginPath(); c.rect(-.8 * s, -.7 * s, 1.2 * s, .5 * s); c.stroke(); line([[.4, -.45], [.8, -.45], [.8, -.85]]); dot(-.2, .45, .12); break;
+    case 'stomp': line([[-.5, -.8], [-.5, .2], [.7, .4], [.7, .7], [-.6, .7], [-.6, -.8]]); break;
+    case 'maze': { const pts = []; for (let t = 0; t <= 3 * Math.PI; t += .25) { const rr = .9 * t / (3 * Math.PI); pts.push([rr * Math.cos(t), rr * Math.sin(t)]); } line(pts); break; }
+    default: dot(0, 0, .4);
+  }
+  c.restore();
+};
+// un seul filet laiton en retrait sur les écrans de jeu
+function woodFrame() { brassRule(10, 10, W - 20, H - 20, .45); }
+
 const KEYS = [['Z', 'Q', 'S', 'D', 'E'], ['↑', '←', '↓', '→', 'Entrée']];
+function keycap(x, y, w, h, label, col) {
+  g.fillStyle = '#211c18'; DP.rrect(g, x, y, w, h, 6); g.fill();
+  g.lineWidth = 1; g.strokeStyle = col; DP.rrect(g, x + .5, y + .5, w - 1, h - 1, 6); g.stroke();
+  DP.text(g, label, x + w / 2, y + h / 2 + 1, label.length > 2 ? 14 : 18, WOOD.paper);
+}
 function drawControls(cx, y, def, i) {
-  const col = DP.COL[i], hasMove = def.move, hasAct = def.act, k = KEYS[i];
+  const col = DP.LIGHT[i], hasMove = def.move, hasAct = def.act, k = KEYS[i];
   const cap = 38, gap = 4, clusterW = 3 * cap + 2 * gap, actW = i ? 84 : cap;
   const total = (hasMove ? clusterW : 0) + (hasMove && hasAct ? 26 : 0) + (hasAct ? actW : 0);
   let x = cx - total / 2;
-  DP.text(g, DP.NAME[i] === 'J1' ? 'JOUEUR 1' : 'JOUEUR 2', cx, y - 38, 20, col, 'center', '900');
+  DP.text(g, DP.NAME[i] === 'J1' ? 'JOUEUR 1' : 'JOUEUR 2', cx, y - 38, 16, col, 'center', '700');
   if (hasMove) {
     keycap(x + cap + gap, y, cap, cap, k[0], col);
     keycap(x, y + cap + gap, cap, cap, k[1], col); keycap(x + cap + gap, y + cap + gap, cap, cap, k[2], col); keycap(x + 2 * (cap + gap), y + cap + gap, cap, cap, k[3], col);
-    DP.text(g, def.move, cx, y + 2 * cap + 22, 15, '#aab8dc', 'center', '700');
+    DP.text(g, def.move, cx, y + 2 * cap + 22, 14, WOOD.mute, 'center', '600');
     x += clusterW + 26;
   }
   if (hasAct) {
     keycap(x, y + cap + gap, actW, cap, k[4], col);
-    DP.text(g, `${k[4]} : ${def.act}`, cx, y + 2 * cap + (hasMove ? 44 : 22), 15, '#aab8dc', 'center', '700');
+    DP.text(g, `${k[4]} : ${def.act}`, cx, y + 2 * cap + (hasMove ? 44 : 22), 14, WOOD.mute, 'center', '600');
   }
 }
-function drawMenuBg() {
-  const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#0b1020'); gr.addColorStop(1, '#1a1442');
-  g.fillStyle = gr; g.fillRect(0, 0, W, H);
-  g.strokeStyle = 'rgba(120,140,255,.08)'; g.lineWidth = 1; g.beginPath();
-  const o = (time * 20) % 40;
-  for (let x = -40; x < W + 40; x += 40) { g.moveTo(x + o, 0); g.lineTo(x + o - 120, H); }
-  for (let y = 0; y < H; y += 40) { g.moveTo(0, y + o); g.lineTo(W, y + o); }
-  g.stroke();
-}
+
 function drawMenu() {
-  drawMenuBg();
-  for (let k = 0; k < 8; k++) {
-    const i = k % 2, x = 80 + k * 115 + Math.sin(time * .8 + k) * 20, y = 90 + Math.cos(time * 1.1 + k * 1.7) * 28 + (k % 3) * 8;
-    DP.blob(g, x, y, 22 + (k % 3) * 4, i, Math.sin(time + k) * .6 + (i ? Math.PI : 0), { alpha: .9 });
-  }
-  g.save(); g.shadowColor = 'rgba(255,84,112,.7)'; g.shadowBlur = 30;
-  const tg = g.createLinearGradient(220, 0, 740, 0); tg.addColorStop(0, DP.COL[0]); tg.addColorStop(1, DP.COL[1]);
-  g.font = `900 92px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = tg; g.fillText('DUEL PARTY', W / 2, 165); g.restore();
-  DP.text(g, `${DP.GAMES.length} duels qui s'enchaînent · 2 joueurs · 1 clavier`, W / 2, 222, 20, '#c8d2f5', 'center', '700');
-  const items = ['▶  Lancer le match', `Victoire à :   ◀  ${cfg.target ? cfg.target + ' points' : 'sans limite'}  ▶`, 'Choisir un duel', `Son :   ◀  ${soundOn ? 'OUI' : 'NON'}  ▶`];
+  drawBoard();
+  serif('Tête-à-tête', W / 2, 150, 72, WOOD.paper, '400', 640);
+  g.save(); g.globalAlpha = .8; g.strokeStyle = WOOD.brass; g.lineWidth = 1; g.beginPath();
+  g.moveTo(W / 2 - 90, 196.5); g.lineTo(W / 2 + 90, 196.5); g.stroke(); g.restore();
+  DP.text(g, `${DP.GAMES.length} duels · 2 joueurs · 1 clavier`, W / 2, 226, 16, WOOD.mute, 'center', '600');
+  // les deux pions, de part et d'autre du titre
+  DP.blob(g, 150, 152, 34, 0, 0);
+  DP.blob(g, 810, 152, 34, 1, Math.PI);
+  const items = ['Jouer', `Victoire à :   ‹  ${cfg.target ? cfg.target + ' points' : 'sans limite'}  ›`, 'Choisir un duel', `Son :   ‹  ${soundOn ? 'activé' : 'coupé'}  ›`];
   items.forEach((t, i) => {
-    const y = 285 + i * 50, sel = i === menuSel;
-    if (sel) { g.fillStyle = 'rgba(255,255,255,.12)'; DP.rrect(g, 290, y - 21, 380, 42, 12); g.fill(); g.lineWidth = 2; g.strokeStyle = '#ffd166'; g.stroke(); }
-    DP.text(g, t, W / 2, y + 1, sel ? 25 : 22, sel ? '#fff' : '#9aa7d0');
+    const y = 288 + i * 44, sel = i === menuSel;
+    if (sel) panel(300, y - 18, 360, 36, 6);
+    DP.text(g, t, W / 2, y, 18, sel ? WOOD.paper : WOOD.mute, 'center', sel ? '700' : '600');
   });
-  g.fillStyle = 'rgba(0,0,0,.35)'; DP.rrect(g, 90, 456, 780, 40, 12); g.fill();
-  DP.text(g, 'J1 :  Z Q S D  +  E', 270, 477, 18, DP.COL[0], 'center', '900');
-  DP.text(g, 'J2 :  ← ↑ ↓ →  +  Entrée', 690, 477, 18, DP.COL[1], 'center', '900');
   const tot = stats.matches ? `Victoires : J1 ${stats.w[0]} – ${stats.w[1]} J2  ·  ${stats.matches} matchs joués` : 'Haut / bas pour choisir · touche d\'action pour valider';
-  DP.text(g, tot, W / 2, 514, 13, '#8d9bc4', 'center', '700');
-  DP.text(g, 'M : son · F : plein écran · Échap : pause', W / 2, 531, 11, '#5f6c93', 'center', '700');
+  DP.text(g, tot, W / 2, 476, 14, WOOD.mute, 'center', '600');
+  DP.text(g, 'J1 : Z Q S D + E', 300, 506, 14, DP.LIGHT[0], 'center', '700');
+  DP.text(g, 'J2 : ← ↑ ↓ → + Entrée', 660, 506, 14, DP.LIGHT[1], 'center', '700');
+  DP.text(g, 'M : son · F : plein écran · Échap : pause', W / 2, 530, 14, WOOD.mute, 'center', '600');
 }
 function drawPick() {
-  drawMenuBg();
-  DP.text(g, 'CHOISIR UN DUEL', W / 2, 44, 36, '#fff');
-  const cw = 214, ch = 78, gx = 14, x0 = (W - (4 * cw + 3 * gx)) / 2, y0 = 84;
+  drawBoard();
+  serif('Choisir un duel', W / 2, 40, 30, WOOD.paper, '400');
+  brassRule(380, 60, 200, 1, .8);
+  const cols = 6, pitch = 150, R = 44;
   DP.GAMES.forEach((d, k) => {
-    const x = x0 + (k % 4) * (cw + gx), y = y0 + Math.floor(k / 4) * (ch + 12), sel = k === pickSel;
-    g.fillStyle = sel ? 'rgba(255,209,102,.18)' : 'rgba(255,255,255,.06)'; DP.rrect(g, x, y, cw, ch, 12); g.fill();
-    g.lineWidth = sel ? 3 : 1; g.strokeStyle = sel ? '#ffd166' : 'rgba(255,255,255,.14)'; g.stroke();
-    DP.text(g, d.icon, x + 34, y + ch / 2 + 2, 34);
-    DP.text(g, d.name, x + 64, y + ch / 2, 19, sel ? '#fff' : '#b5c0e6', 'left', '800', cw - 72);
+    // 6 par rangée : 6, 6, puis le 13e seul, centré
+    const row = Math.floor(k / cols), inRow = Math.min(cols, DP.GAMES.length - row * cols), col = k - row * cols;
+    const x = W / 2 + (col - (inRow - 1) / 2) * pitch, y = 112 + row * 122, sel = k === pickSel;
+    g.fillStyle = sel ? '#3a3029' : FACE; g.beginPath(); g.arc(x, y, R, 0, 7); g.fill();
+    g.lineWidth = 1; g.strokeStyle = WOOD.brass; g.globalAlpha = sel ? 1 : .6; g.beginPath(); g.arc(x, y, R, 0, 7); g.stroke();
+    g.globalAlpha = .3; g.beginPath(); g.arc(x, y, R - 7, 0, 7); g.stroke(); g.globalAlpha = 1;
+    DP.glyph(g, d.id, x, y, R * .42, sel ? WOOD.brassHi : WOOD.brass);
+    if (sel) { g.lineWidth = 2; g.strokeStyle = WOOD.brassHi; g.beginPath(); g.arc(x, y, R + 5, 0, 7); g.stroke(); }
+    DP.text(g, d.name, x, y + R + 18, 14, sel ? WOOD.paper : WOOD.mute, 'center', sel ? '700' : '600', 150);
   });
   const d = DP.GAMES[pickSel];
-  g.fillStyle = 'rgba(0,0,0,.4)'; DP.rrect(g, 70, 452, 820, 70, 14); g.fill();
-  g.font = `700 17px ${FONT}`;
-  wrap(g, d.desc, 780).forEach((l, i, a) => DP.text(g, l, W / 2, 487 + (i - (a.length - 1) / 2) * 22, 17, '#dfe6ff', 'center', '700'));
-  DP.text(g, 'Flèches / ZQSD : choisir · touche d\'action : jouer · Retour arrière : menu', W / 2, 532, 12, '#6f7ca6', 'center', '700');
+  panel(70, 446, 820, 72, 8);
+  g.font = `600 16px ${FONT}`;
+  wrap(g, d.desc, 780).forEach((l, i, a) => DP.text(g, l, W / 2, 482 + (i - (a.length - 1) / 2) * 22, 16, WOOD.paper, 'center', '600'));
+  DP.text(g, 'Flèches / ZQSD : choisir · touche d\'action : jouer · Retour arrière : menu', W / 2, 532, 14, WOOD.mute, 'center', '600');
 }
 function drawIntro() {
   inst.draw(g);
-  g.fillStyle = 'rgba(8,10,24,.82)'; g.fillRect(0, 0, W, H);
+  g.fillStyle = 'rgba(12,20,16,.9)'; g.fillRect(0, 0, W, H);
   const e = easeOut(st / .4), d = M.cur;
-  g.save(); g.globalAlpha = e; g.translate(0, (1 - e) * 36);
-  DP.text(g, M.practice ? 'ENTRAÎNEMENT' : `MANCHE ${M.round}`, W / 2, 62, 20, '#8d9bc4');
+  g.save(); g.globalAlpha = e; g.translate(0, (1 - e) * 30);
+  DP.text(g, M.practice ? 'ENTRAÎNEMENT' : `MANCHE ${M.round}`, W / 2, 60, 16, WOOD.mute, 'center', '700');
   if (M.value > 1 && !M.practice) {
-    g.fillStyle = '#ffd166'; DP.rrect(g, W / 2 - 110, 82, 220, 30, 15); g.fill();
-    DP.text(g, 'MANCHE DOUBLE  ×2', W / 2, 98, 17, '#2b2000', 'center', '900');
+    panel(W / 2 - 110, 80, 220, 30, 15);
+    DP.text(g, 'MANCHE DOUBLE  ×2', W / 2, 95, 14, WOOD.brassHi, 'center', '700');
   }
-  DP.text(g, d.icon, W / 2, 160, 66);
-  DP.text(g, d.name.toUpperCase(), W / 2, 228, 54, '#fff');
-  g.font = `700 20px ${FONT}`;
-  wrap(g, d.desc, 720).forEach((l, i) => DP.text(g, l, W / 2, 275 + i * 26, 20, '#c8d2f5', 'center', '700'));
+  g.fillStyle = FACE; g.beginPath(); g.arc(W / 2, 170, 46, 0, 7); g.fill();
+  g.lineWidth = 1; g.strokeStyle = WOOD.brass; g.beginPath(); g.arc(W / 2, 170, 46, 0, 7); g.stroke();
+  DP.glyph(g, d.id, W / 2, 170, 24, WOOD.brassHi);
+  DP.blob(g, 130, 230, 30, 0, 0);
+  DP.blob(g, 830, 230, 30, 1, Math.PI);
+  serif(d.name, W / 2, 246, 40, WOOD.paper, '400', 760);
+  g.font = `600 16px ${FONT}`;
+  wrap(g, d.desc, 720).forEach((l, i) => DP.text(g, l, W / 2, 290 + i * 24, 16, WOOD.mute, 'center', '600'));
   drawControls(255, 372, d, 0); drawControls(705, 372, d, 1);
-  DP.text(g, 'Touche d\'action : passer', W / 2, 518, 14, '#6f7ca6', 'center', '700');
+  DP.text(g, 'Touche d\'action : passer', W / 2, 518, 14, WOOD.mute, 'center', '600');
   g.restore();
 }
 function drawCount() {
   inst.draw(g);
-  g.fillStyle = 'rgba(8,10,24,.45)'; g.fillRect(0, 0, W, H);
+  g.fillStyle = 'rgba(12,20,16,.6)'; g.fillRect(0, 0, W, H);
   const n = 3 - Math.floor(st / .6), p = (st % .6) / .6;
-  g.save(); g.translate(W / 2, H / 2); const s = 1.5 - .5 * easeOut(p * 2); g.scale(s, s); g.globalAlpha = 1 - p * .6;
-  DP.text(g, '' + clamp(n, 1, 3), 0, 0, 170, '#fff', 'center', '900');
+  g.save(); g.translate(W / 2, H / 2); const s = 1.1 - .1 * easeOut(p * 2); g.scale(s, s); g.globalAlpha = 1 - p * .5;
+  g.lineWidth = 1; g.strokeStyle = WOOD.brass; g.beginPath(); g.arc(0, 0, 130, 0, 7); g.stroke();
+  serif('' + clamp(n, 1, 3), 0, 8, 150, WOOD.brassHi, '400');
   g.restore();
 }
 function drawResult() {
   inst.draw(g);
   const e = easeOut(st / .35), w = result.w;
-  g.fillStyle = `rgba(8,10,24,${.62 * e})`; g.fillRect(0, 150, W, 250);
-  g.save(); g.translate(W / 2, 255); g.scale(.6 + .4 * e, .6 + .4 * e); g.globalAlpha = e;
-  const col = w < 0 ? '#ffd166' : DP.COL[w];
-  g.shadowColor = col; g.shadowBlur = 24;
-  DP.text(g, w < 0 ? 'ÉGALITÉ' : `${DP.NAME[w]} GAGNE !`, 0, 0, 78, col, 'center', '900');
-  g.shadowBlur = 0;
-  if (result.msg) DP.text(g, result.msg, 0, 64, 24, '#e4eaff', 'center', '700');
-  if (w >= 0 && !M.practice) DP.text(g, `+${M.value} point${M.value > 1 ? 's' : ''}`, 0, 105, 24, '#ffd166', 'center', '900');
+  g.fillStyle = `rgba(12,20,16,${.85 * e})`; g.fillRect(0, 150, W, 250);
+  g.save(); g.globalAlpha = e; g.strokeStyle = WOOD.brass; g.lineWidth = 1; g.beginPath();
+  g.moveTo(120, 150.5); g.lineTo(840, 150.5); g.moveTo(120, 399.5); g.lineTo(840, 399.5); g.stroke(); g.restore();
+  g.save(); g.translate(0, 0); g.globalAlpha = e;
+  serif(w < 0 ? 'Égalité' : `${DP.NAME[w]} gagne`, W / 2, 262, 64, w < 0 ? WOOD.brassHi : DP.LIGHT[w], '400');
+  if (result.msg) DP.text(g, result.msg, W / 2, 322, 18, WOOD.mute, 'center', '600');
+  if (w >= 0 && !M.practice) DP.text(g, `+${M.value} point${M.value > 1 ? 's' : ''}`, W / 2, 356, 18, WOOD.brassHi, 'center', '700');
   g.restore();
 }
 function drawScore() {
-  drawMenuBg();
-  DP.text(g, `APRÈS ${M.round} MANCHE${M.round > 1 ? 'S' : ''}`, W / 2, 46, 24, '#8d9bc4');
+  drawBoard();
+  serif(`Après ${M.round} manche${M.round > 1 ? 's' : ''}`, W / 2, 40, 22, WOOD.mute, '400');
   for (let i = 0; i < 2; i++) {
     const cx = i ? 730 : 230;
-    DP.blob(g, cx, 150, 44, i, i ? Math.PI : 0, { sy: 1 + Math.sin(time * 5 + i) * .03 });
-    DP.text(g, '' + M.scores[i], cx, 262, 100, DP.COL[i], 'center', '900');
+    DP.blob(g, cx, 130, 34, i, i ? Math.PI : 0, { sy: 1 + Math.sin(motion() * 3 + i) * .01 });
+    serif('' + M.scores[i], cx, 224, 80, WOOD.paper, '400');
+    // boulier : une bille par point (20 au plus), sur une tige laiton
+    g.strokeStyle = WOOD.brass; g.lineWidth = 1; g.beginPath(); g.moveTo(cx - 160, 272.5); g.lineTo(cx + 160, 272.5); g.stroke();
+    for (let k = 0; k < Math.min(M.scores[i], 20); k++) {
+      g.fillStyle = DP.COL[i]; g.beginPath(); g.arc(cx - 152 + k * 16, 272, 6, 0, 7); g.fill();
+    }
     if (M.target > 0) {
-      const bw = 300, bx = cx - bw / 2;
-      g.fillStyle = 'rgba(255,255,255,.1)'; DP.rrect(g, bx, 328, bw, 18, 9); g.fill();
       const f = clamp(M.scores[i] / M.target, 0, 1);
-      if (f > 0) { g.fillStyle = DP.COL[i]; DP.rrect(g, bx, 328, Math.max(18, bw * f), 18, 9); g.fill(); }
-      DP.text(g, `objectif ${M.target}`, cx, 364, 13, '#7d8ab3', 'center', '700');
+      g.fillStyle = 'rgba(236,228,210,.12)'; g.fillRect(cx - 150, 304, 300, 4);
+      g.fillStyle = DP.LIGHT[i]; g.fillRect(cx - 150, 304, 300 * f, 4);
+      DP.text(g, `objectif ${M.target}`, cx, 328, 14, WOOD.mute, 'center', '600');
     }
   }
-  DP.text(g, 'VS', W / 2, 190, 44, '#5f6c93', 'center', '900');
-  const hs = M.hist.slice(-16), x0 = W / 2 - hs.length * 13;
-  hs.forEach((w, k) => { g.fillStyle = w < 0 ? '#5f6c93' : DP.COL[w]; g.beginPath(); g.arc(x0 + k * 26 + 13, 292, 8, 0, 7); g.fill(); });
+  serif('contre', W / 2, 200, 22, WOOD.mute, '400');
+  const hs = M.hist.slice(-16), x0 = W / 2 - hs.length * 10;
+  hs.forEach((w, k) => { g.fillStyle = w < 0 ? WOOD.mute : DP.COL[w]; g.beginPath(); g.arc(x0 + k * 20 + 10, 378, 5, 0, 7); g.fill(); });
   if (M.next) {
-    g.fillStyle = 'rgba(0,0,0,.4)'; DP.rrect(g, 250, 400, 460, 84, 16); g.fill();
-    DP.text(g, 'PROCHAIN DUEL', W / 2, 420, 14, '#8d9bc4', 'center', '900');
-    DP.text(g, `${M.next.icon}  ${M.next.name}`, W / 2, 454, 32, '#fff');
-    if ((M.round + 1) % 4 === 0) DP.text(g, 'manche double ×2 !', W / 2, 500, 16, '#ffd166', 'center', '900');
+    panel(250, 404, 460, 84, 8);
+    DP.text(g, 'PROCHAIN DUEL', W / 2, 422, 14, WOOD.mute, 'center', '700');
+    DP.glyph(g, M.next.id, W / 2 - 170, 458, 16, WOOD.brassHi);
+    DP.text(g, M.next.name, W / 2 + 14, 458, 24, WOOD.paper, 'center', '700', 340);
+    if ((M.round + 1) % 4 === 0) DP.text(g, 'manche double ×2', W / 2, 478, 14, WOOD.brassHi, 'center', '700');
   }
-  if (Math.floor(time * 2) % 2 === 0) DP.text(g, 'Touche d\'action pour continuer', W / 2, 520, 13, '#6f7ca6', 'center', '700');
+  if (REDUCE || Math.floor(time * 2) % 2 === 0) DP.text(g, 'Touche d\'action pour continuer', W / 2, 516, 14, WOOD.mute, 'center', '600');
 }
 function drawWin() {
-  drawMenuBg();
+  drawBoard();
   const w = M.scores[0] === M.scores[1] ? -1 : M.scores[0] > M.scores[1] ? 0 : 1;
-  const col = w < 0 ? '#ffd166' : DP.COL[w];
-  g.save(); g.shadowColor = col; g.shadowBlur = 30;
-  DP.text(g, w < 0 ? 'MATCH NUL' : `${DP.NAME[w]} REMPORTE LE MATCH !`, W / 2, 90, 58, col, 'center', '900'); g.restore();
-  DP.text(g, `${M.scores[0]}  –  ${M.scores[1]}`, W / 2, 180, 90, '#fff', 'center', '900');
-  if (w >= 0) DP.blob(g, W / 2, 285, 40 + Math.sin(time * 6) * 3, w, w ? Math.PI : 0);
-  const best = [0, 1].map(i => { const c = {}; M.wins[i].forEach(id => c[id] = (c[id] || 0) + 1); const e = Object.entries(c).sort((a, b) => b[1] - a[1])[0]; const d = e && DP.GAMES.find(x => x.id === e[0]); return d ? `${d.icon} ${d.name} (${e[1]})` : '—'; });
-  DP.text(g, `Duel favori J1 : ${best[0]}`, 250, 360, 16, DP.COL[0], 'center', '800');
-  DP.text(g, `Duel favori J2 : ${best[1]}`, 710, 360, 16, DP.COL[1], 'center', '800');
-  DP.text(g, `${M.round} manche${M.round > 1 ? 's' : ''} jouée${M.round > 1 ? 's' : ''}  ·  total des matchs : J1 ${stats.w[0]} – ${stats.w[1]} J2`, W / 2, 410, 16, '#8d9bc4', 'center', '700');
-  if (Math.floor(time * 2) % 2 === 0) DP.text(g, 'Touche d\'action : REVANCHE', W / 2, 470, 24, '#fff');
-  DP.text(g, 'Échap : menu', W / 2, 510, 14, '#6f7ca6', 'center', '700');
+  serif(w < 0 ? 'Match nul' : `${DP.NAME[w]} remporte le match`, W / 2, 84, 40, WOOD.paper, '400', 800);
+  serif(`${M.scores[0]} – ${M.scores[1]}`, W / 2, 180, 80, WOOD.brassHi, '400');
+  // podium sobre : le gagnant monte d'une marche ; égalité = même hauteur
+  const best = [0, 1].map(i => { const c = {}; M.wins[i].forEach(id => c[id] = (c[id] || 0) + 1); const e = Object.entries(c).sort((a, b) => b[1] - a[1])[0]; const d = e && DP.GAMES.find(x => x.id === e[0]); return d ? `${d.name} (${e[1]})` : '—'; });
+  for (let i = 0; i < 2; i++) {
+    const cx = i ? 720 : 240, top = w < 0 ? 318 : (w === i ? 280 : 330), hgt = 430 - top;
+    const pg = g.createLinearGradient(0, top, 0, 430); pg.addColorStop(0, WOOD.walnut); pg.addColorStop(1, WOOD.walnutDk);
+    g.fillStyle = pg; DP.rrect(g, cx - 135, top, 270, hgt, 4); g.fill();
+    brassRule(cx - 135, top, 270, hgt, .8, 4);
+    serif(w < 0 ? 'ex æquo' : (w === i ? '1er' : '2e'), cx, top + 26, 22, WOOD.brassHi, '400');
+    DP.text(g, `Duel favori ${DP.NAME[i]} : ${best[i]}`, cx, top + hgt - 18, 14, WOOD.paper, 'center', '600', 250);
+    DP.blob(g, cx, top - 34, 34, i, i ? Math.PI : 0);
+  }
+  DP.text(g, `${M.round} manche${M.round > 1 ? 's' : ''} jouée${M.round > 1 ? 's' : ''}  ·  total des matchs : J1 ${stats.w[0]} – ${stats.w[1]} J2`, W / 2, 462, 15, WOOD.mute, 'center', '600');
+  if (REDUCE || Math.floor(time * 2) % 2 === 0) DP.text(g, 'Touche d\'action : revanche', W / 2, 494, 22, WOOD.paper, 'center', '700');
+  DP.text(g, 'Échap : menu', W / 2, 520, 14, WOOD.mute, 'center', '600');
 }
 function drawPause() {
-  g.fillStyle = 'rgba(8,10,24,.75)'; g.fillRect(0, 0, W, H);
-  DP.text(g, 'PAUSE', W / 2, 200, 80, '#fff', 'center', '900');
-  DP.text(g, 'Échap ou P : reprendre', W / 2, 290, 24, '#c8d2f5');
-  DP.text(g, 'Retour arrière : quitter la partie', W / 2, 330, 20, '#8d9bc4', 'center', '700');
-  DP.text(g, `M : son ${soundOn ? 'activé' : 'coupé'}  ·  F : plein écran`, W / 2, 370, 16, '#6f7ca6', 'center', '700');
+  g.fillStyle = 'rgba(10,16,13,.78)'; g.fillRect(0, 0, W, H);
+  panel(250, 130, 460, 250, 8);
+  serif('Pause', W / 2, 196, 56, WOOD.paper, '400');
+  DP.text(g, 'Échap ou P : continuer', W / 2, 268, 18, WOOD.paper, 'center', '700');
+  DP.text(g, 'Retour arrière : quitter la partie', W / 2, 306, 16, WOOD.mute, 'center', '600');
+  DP.text(g, `M : son ${soundOn ? 'activé' : 'coupé'}  ·  F : plein écran`, W / 2, 344, 14, WOOD.mute, 'center', '600');
 }
 function draw() {
   g.setTransform(SC, 0, 0, SC, 0, 0);
@@ -593,8 +672,8 @@ function draw() {
   else if (base === 'intro') drawIntro();
   else if (base === 'count') drawCount();
   else if (base === 'play') {
-    inst.draw(g);
-    if (S === 'play' && st < .6) { g.globalAlpha = 1 - st / .6; DP.text(g, 'GO !', W / 2, H / 2, 140, '#fff', 'center', '900'); g.globalAlpha = 1; }
+    inst.draw(g); woodFrame();
+    if (S === 'play' && st < .6) { g.globalAlpha = 1 - st / .6; DP.text(g, 'GO !', W / 2, H / 2, 120, WOOD.paper, 'center', '700'); g.globalAlpha = 1; }
   } else if (base === 'result') drawResult();
   else if (base === 'score') drawScore();
   else if (base === 'win') drawWin();
