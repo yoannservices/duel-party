@@ -372,6 +372,8 @@ function endMatch() {
   DP.sfx('win');
 }
 function pauseGame() { if (S === 'play' || S === 'intro' || S === 'count' || S === 'result' || S === 'score') { pausedFrom = S; S = 'pause'; } }
+/* le menu « Projets » du site (assets/site.js) ne s'affiche que dans un menu du jeu, jamais pendant un duel */
+window.__menuOpen = () => S === 'menu' || S === 'pick' || S === 'pause' || S === 'win';
 function onEscape() {
   if (S === 'pause') { S = pausedFrom; }
   else if (S === 'pick' || S === 'win') { S = 'menu'; menuSel = 0; }
